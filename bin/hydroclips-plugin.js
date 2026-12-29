@@ -52,6 +52,7 @@ function printHelp() {
 Usage:
   hydroclips-plugin init <dir> [--id <id>] [--name <name>] [--author <author>] [--description <desc>]
   hydroclips-plugin validate <dir>
+  hydroclips-plugin validate <dir> --json
   hydroclips-plugin test <dir>
   hydroclips-plugin pack <dir> [outDir]
   hydroclips-plugin --help
@@ -213,6 +214,11 @@ async function main() {
       return;
     }
     const result = validatePluginDir(dir);
+    if (flags.json) {
+      console.log(JSON.stringify(result, null, 2));
+      process.exitCode = result.valid ? 0 : 1;
+      return;
+    }
     for (const warn of result.warnings) {
       console.warn(`[WARN] ${warn.code}: ${warn.message}`);
     }

@@ -27,6 +27,29 @@ function writePlugin(dir, manifest, code) {
   }
 }
 
+test('validate --json prints only the validation result', () => {
+  const dir = makeTempDir('hc-json-');
+  try {
+    writePlugin(dir, {
+      id: 'json-plugin',
+      name: 'JSON Plugin',
+      version: '2.0.0',
+      description: 'CLI JSON test',
+      main: 'index.js',
+      enabled: true,
+      config: {},
+      configSchema: {}
+    }, 'module.exports = {};');
+
+    const stdout = execFileSync(process.execPath, [CLI_PATH, 'validate', dir, '--json'], { encoding: 'utf8' });
+    const result = JSON.parse(stdout);
+    assert.equal(result.valid, true);
+    assert.deepEqual(Object.keys(result).sort(), ['errors', 'manifest', 'valid', 'warnings']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('validator passes a valid HydroClips v2.1.5 plugin with 0 errors and 0 warnings', () => {
   const dir = makeTempDir('hc-valid-');
   try {
