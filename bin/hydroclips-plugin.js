@@ -20,7 +20,7 @@ function parseFlags(args) {
     if (arg.startsWith('--')) {
       const key = arg.slice(2);
       const next = args[i + 1];
-      if (next !== undefined && !next.startsWith('--')) {
+      if (key !== 'strict' && next !== undefined && !next.startsWith('--')) {
         flags[key] = next;
         i++;
       } else {
@@ -56,6 +56,9 @@ Usage:
   hydroclips-plugin pack <dir> [outDir]
   hydroclips-plugin --help
   hydroclips-plugin --version
+
+Validation:
+  hydroclips-plugin validate <dir> --strict   Fail on warnings as well as errors.
 `);
 }
 
@@ -219,7 +222,8 @@ async function main() {
     for (const err of result.errors) {
       console.error(`[ERROR] ${err.code}: ${err.message}`);
     }
-    if (result.valid) {
+    const failOnWarnings = flags.strict && result.warnings.length > 0;
+    if (result.valid && !failOnWarnings) {
       console.log(`[PASS] ${path.resolve(dir)} (${result.errors.length} errors, ${result.warnings.length} warnings)`);
       process.exitCode = 0;
     } else {

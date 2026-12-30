@@ -24,6 +24,14 @@ node ./bin/hydroclips-plugin.js test ./my-plugin
 node ./bin/hydroclips-plugin.js pack ./my-plugin ./dist/my-plugin
 ```
 
+By default, `validate` reports warnings without failing. For a CI check that also fails on warnings, run:
+
+```sh
+node ./bin/hydroclips-plugin.js validate ./my-plugin --strict
+```
+
+This returns exit code 1 for warnings or errors, and 0 for a clean plugin. Warnings are still listed separately from errors.
+
 ## HydroClips Native v2.1.5 Sandbox Summary
 
 | Available | Removed / Absent in v2.1.5 |

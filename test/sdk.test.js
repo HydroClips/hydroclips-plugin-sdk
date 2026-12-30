@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const {
   validatePluginDir,
   createPluginSandbox,
@@ -278,6 +278,36 @@ test('scaffoldPlugin creates a v2.1.5 plugin and packPlugin scrubs secrets', () 
     assert.equal(validatePluginDir(outDir).valid, true);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('validate --strict fails only when validation has warnings or errors', () => {
+  const dir = makeTempDir('hc-strict-');
+  const validate = (...args) => spawnSync(process.execPath, [CLI_PATH, 'validate', ...args], { encoding: 'utf8' });
+  try {
+    const manifest = {
+      id: 'strict-demo', name: 'Strict Demo', version: '1.0.0', description: 'CLI test',
+      main: 'index.js', enabled: true, config: {}, configSchema: {}
+    };
+    writePlugin(dir, manifest, 'module.exports = {};');
+    assert.equal(validate('--strict', dir).status, 0);
+
+    writePlugin(dir, { ...manifest, icon: 'not-a-known-icon' });
+    const normal = validate(dir);
+    assert.equal(normal.status, 0);
+    assert.match(normal.stdout, /\[PASS\]/);
+    assert.match(normal.stderr, /\[WARN\] UNKNOWN_ICON/);
+
+    const strict = validate(dir, '--strict');
+    assert.equal(strict.status, 1);
+    assert.match(strict.stderr, /\[WARN\] UNKNOWN_ICON/);
+    assert.match(strict.stderr, /\[FAIL\].*0 errors, 1 warnings/);
+    assert.doesNotMatch(strict.stdout, /\[PASS\]/);
+
+    writePlugin(dir, { ...manifest, id: '' });
+    assert.equal(validate(dir, '--strict').status, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
